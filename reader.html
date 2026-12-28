@@ -25,7 +25,8 @@ canvas{display:block;width:100%}
 <script type="module">
 import*as C from"./clock.js";
 const $=id=>document.getElementById(id),pages=$("pages");
-const P="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/";
+// একটা উৎস থেকে লোড না হলে পরেরটা থেকে
+const SOURCES=["https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/","https://unpkg.com/pdfjs-dist@4.10.38/legacy/build/"];
 const q=new URLSearchParams(location.search),id=q.get("id");
 $("bk").onclick=e=>{if(history.length>1){e.preventDefault();history.back();}};
 setInterval(()=>$("tm").textContent=C.tick(),500);
@@ -44,8 +45,15 @@ addEventListener("click",()=>$("menu").hidden=true);
 try{
 const r=await(await caches.open("pdfs")).match("./pdf/"+id);
 if(!r)throw Error("বইটি ডাউনলোড করা নেই");
-const lib=await import(P+"pdf.min.mjs");
-const w=await(await fetch(P+"pdf.worker.min.mjs")).blob();
+let lib,w;
+for(const P of SOURCES){
+try{
+const m=await import(P+"pdf.min.mjs");
+const res=await fetch(P+"pdf.worker.min.mjs");
+if(res.ok){w=await res.blob();lib=m;break;}
+}catch{}
+}
+if(!lib)throw Error("PDF দেখানোর ফাইল লোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।");
 lib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w],{type:"text/javascript"}));
 const pdf=await lib.getDocument({data:await r.arrayBuffer(),isEvalSupported:false}).promise;
 const v=(await pdf.getPage(1)).getViewport({scale:1});
