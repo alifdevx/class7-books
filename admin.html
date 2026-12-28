@@ -146,13 +146,20 @@ if(!firebaseConfig.apiKey){
       const card=document.createElement("details");
       card.className="book";card.open=b===cur;
       ["--c","--f","--t"].forEach((v,j)=>card.style.setProperty(v,colors[i%colors.length][j]));
-      card.innerHTML='<summary><i></i><b></b><em>বদলান</em></summary><div class="body"><label>বইয়ের নাম<input type="text"></label><label>Google Drive লিংক<input type="url" placeholder="https://"></label><div class="acts"><button data-a="up">↑ উপরে</button><button data-a="down">↓ নিচে</button><button data-a="del">মুছুন</button></div></div>';
+      card.innerHTML='<summary><i></i><b></b><em>বদলান</em></summary><div class="body"><label>বইয়ের নাম<input type="text"></label><label>বইয়ের লিংক<input type="url" placeholder="https://"></label><button type="button" class="btn block soft" data-a="pdf">PDF আপলোড করুন</button><div class="acts"><button data-a="up">↑ উপরে</button><button data-a="down">↓ নিচে</button><button data-a="del">মুছুন</button></div></div>';
       card.querySelector("i").textContent=bn(i+1);
       const title=card.querySelector("b"),[n,u]=card.querySelectorAll("input");
       title.textContent=b.name||"নতুন বই";
       n.value=b.name;u.value=b.url;
       n.oninput=()=>{b.name=n.value;title.textContent=b.name||"নতুন বই";};
       u.oninput=()=>b.url=u.value.trim();
+      const pb=card.querySelector('[data-a=pdf]'),job=uploading.get(b);
+      if(job){job.btn=pb;pb.disabled=true;pb.textContent=job.text;}
+      pb.onclick=()=>{
+        const f=Object.assign(document.createElement("input"),{type:"file",accept:"application/pdf,.pdf"});
+        f.onchange=()=>f.files[0]&&upload(f.files[0],b,pb);
+        f.click();
+      };
       card.ontoggle=()=>{if(card.open)cur=b;else if(cur===b)cur=null;};
       const move=j=>{if(j<0||j>=list.length)return;cur=b;[list[i],list[j]]=[list[j],list[i]];draw();};
       card.querySelector('[data-a=up]').onclick=()=>move(i-1);
@@ -160,6 +167,44 @@ if(!firebaseConfig.apiKey){
       card.querySelector('[data-a=del]').onclick=()=>{if(confirm("বইটি মুছে ফেলবেন?")){list.splice(i,1);draw();}};
       return card;
     }));
+  }
+
+  // PDF সরাসরি GitHub রিপোতে তোলা। token শুধু এই ফোনের ব্রাউজারে থাকে, ফাইলে লেখা নেই।
+  const OWNER="mdalif-007",REPO="class7-pdf",uploading=new Map();
+  addEventListener("beforeunload",e=>{if(uploading.size)e.preventDefault();});
+  function upload(file,book,btn){
+    if(uploading.has(book))return;
+    if(!/\.pdf$/i.test(file.name))return toast("শুধু PDF ফাইল দিন।");
+    if(file.size>90*1024*1024)return toast("ফাইল ৯০ MB-র বড়, ছোট করে দিন।");
+    const token=(localStorage.ghToken||prompt("GitHub token দিন (শুধু class7-pdf রিপোর):")||"").trim();
+    if(!token)return;
+    const job={btn,text:""};uploading.set(book,job);
+    const show=t=>{job.text=t;job.btn.textContent=t;job.btn.disabled=true;};
+    const end=msg=>{uploading.delete(book);draw();toast(msg);};
+    show("ফাইল পড়া হচ্ছে...");
+    const reader=new FileReader();
+    reader.onerror=()=>end("ফাইল পড়া যায়নি।");
+    reader.onload=()=>{
+      const name="b-"+Date.now()+".pdf",x=new XMLHttpRequest();
+      x.open("PUT",`https://api.github.com/repos/${OWNER}/${REPO}/contents/${name}`);
+      x.setRequestHeader("Authorization","Bearer "+token);
+      x.setRequestHeader("Accept","application/vnd.github+json");
+      x.upload.onprogress=e=>{if(e.lengthComputable)show("আপলোড হচ্ছে "+bn(Math.round(e.loaded/e.total*100))+"%");};
+      x.onerror=()=>end("আপলোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।");
+      x.onload=()=>{
+        if(x.status===201){
+          localStorage.ghToken=token;
+          book.url=`https://${OWNER}.github.io/${REPO}/${name}`;
+          return end("আপলোড হয়েছে। এবার 'সেভ করুন' চাপুন।");
+        }
+        if(x.status===401)localStorage.removeItem("ghToken");
+        if(x.status===403||x.status===404)localStorage.removeItem("ghToken");
+        end("আপলোড হয়নি ("+x.status+")। token ও তার অনুমতি দেখুন।");
+      };
+      show("আপলোড হচ্ছে...");
+      x.send(JSON.stringify({message:"Add "+file.name,content:reader.result.split(",")[1]}));
+    };
+    reader.readAsDataURL(file);
   }
 
   $("login").onsubmit=async e=>{
@@ -237,7 +282,7 @@ if(!firebaseConfig.apiKey){
     catch(e){$("fl").textContent="লোড হয়নি ("+e.code+")। Rules দেখুন।";}
   };
   document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{if(b.dataset.f=="x")$("fb").hidden=true;else{mode=b.dataset.f;show();}});
-  $("out").onclick=()=>signOut(auth);
+  $("out").onclick=()=>{localStorage.removeItem("ghToken");signOut(auth);};
 }
 </script>
 </body>
