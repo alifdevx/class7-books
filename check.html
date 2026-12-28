@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ডাউনলোড পরীক্ষা</title>
+<style>
+body{font:17px/1.6 sans-serif;margin:16px}
+input,button{box-sizing:border-box;width:100%;padding:12px;font:inherit;margin-bottom:10px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eee;color:#111;padding:12px;border-radius:10px}
+</style>
+</head>
+<body>
+<h3>ডাউনলোড পরীক্ষা</h3>
+<input id="u" placeholder="বইয়ের Google Drive লিংক পেস্ট করুন">
+<button id="b">পরীক্ষা করুন</button>
+<pre id="o"></pre>
+<script type="module">
+import{driveKey}from"./config.js";
+const $=i=>document.getElementById(i);
+const say=t=>$("o").textContent+=t.split(driveKey).join("***")+"\n\n";
+async function test(name,url){
+  const stop=new AbortController();
+  try{
+    const r=await fetch(url,{signal:stop.signal});
+    if(r.ok){say(name+": ঠিক আছে ("+r.status+")");stop.abort();return;}
+    const body=await r.text();
+    let why=body.slice(0,400);
+    try{const e=JSON.parse(body).error;why=(e.errors?.[0]?.reason||e.status||"")+" — "+e.message;}catch(x){}
+    say(name+": সমস্যা "+r.status+"\n"+why);
+  }catch(e){say(name+": উত্তর পড়া যায়নি ("+e.message+")");}
+}
+$("b").onclick=async()=>{
+  $("o").textContent="";
+  const id=($("u").value.match(/(?:\/d\/|[?&]id=)([\w-]{15,})/)||[])[1];
+  if(!id)return say("Drive ফাইলের সঠিক লিংক দিন।");
+  const api="https://www.googleapis.com/drive/v3/files/"+id+"?key="+driveKey;
+  await test("ফাইলের তথ্য",api+"&fields=name,size");
+  await test("ডাউনলোড",api+"&alt=media");
+};
+</script>
+</body>
+</html>
