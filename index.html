@@ -179,7 +179,9 @@ try{books=JSON.parse(localStorage.getItem(store))||books}catch{}
 const digits="০১২৩৪৫৬৭৮৯";
 const down='<svg viewBox="0 0 48 48"><path d="M24 5v25M14 20l10 10 10-10M7 34v7h34v-7"/></svg>';
 const tick='<svg viewBox="0 0 48 48"><path d="M7 25l11 11L41 11"/></svg>';
-const fid=u=>(u.match(/\/d\/([\w-]+)/)||[])[1];
+const isDrive=u=>/drive\.google\.com/.test(u);
+// Drive লিংক হলে ফাইলের আইডি, সরাসরি .pdf লিংক হলে লিংক থেকে তৈরি আইডি
+const fid=u=>isDrive(u)?(u.match(/\/d\/([\w-]+)/)||[])[1]:/\.pdf(\?|$)/i.test(u)?"f"+[...u].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(36):undefined;
 const has=async id=>!!await(await caches.open("pdfs")).match("./pdf/"+id);
 const prog=new Map(),btn={};
 const bn=n=>String(n).replace(/[0-9]/g,d=>digits[+d]);
@@ -191,15 +193,17 @@ a.querySelector("b").textContent=bn(prog.get(id))+"%";
 }
 async function get(b,a){
 const id=fid(b.url);
-if(!id||!driveKey)return open(b.url,"_blank");
+const drive=isDrive(b.url);
+if(!id||(drive&&!driveKey))return open(b.url,"_blank");
 if(prog.has(id))return;
 if(await has(id))return location.href="reader.html?id="+id+"&name="+encodeURIComponent(b.name);
 if(prog.has(id))return;
+const api=`https://www.googleapis.com/drive/v3/files/${id}?key=${driveKey}`;
+const src=drive?api+"&alt=media":new URL(b.url,location.href).href;
 prog.set(id,0);ring(id);
 try{
-const api=`https://www.googleapis.com/drive/v3/files/${id}?key=${driveKey}`;
-const meta=await fetch(api+"&fields=size").then(r=>r.json()).catch(()=>({}));
-const r=await fetch(api+"&alt=media");
+const meta=drive?await fetch(api+"&fields=size").then(r=>r.json()).catch(()=>({})):{};
+const r=await fetch(src);
 if(!r.ok)throw Error(r.status);
 const total=+meta.size||+r.headers.get("content-length"),rd=r.body.getReader(),parts=[];
 let n=0;
@@ -249,6 +253,21 @@ if(l){books=l;localStorage.setItem(store,JSON.stringify(l));render($("s").value)
   <p>ⓘ Class 7 Books by Niyamul Mahmud Alif</p>
 </footer><script src="menu.js"></script>
 <script src="popup.js"></script>
+<script>
+// শুধু অ্যাপে: ওপর থেকে নিচে টানলে বইয়ের তালিকা রিফ্রেশ হবে
+if(window.App){
+const s=document.createElement("div");
+s.textContent="↻";
+s.style.cssText="position:fixed;top:0;left:50%;z-index:9;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:#fff;color:#e53935;font:700 28px/42px sans-serif;text-align:center;box-shadow:0 2px 8px #0006;transform:translateY(-60px);pointer-events:none";
+document.body.append(s);
+let y=null,d=0;
+const reset=()=>{y=null;d=0;s.style.transform="translateY(-60px)";};
+addEventListener("touchstart",e=>{reset();if(scrollY<=0&&e.touches.length==1&&!document.body.classList.contains("open")&&!e.target.closest("#dr,#sh,input"))y=e.touches[0].clientY;},{passive:true});
+addEventListener("touchmove",e=>{if(y==null)return;d=Math.max(0,e.touches[0].clientY-y);s.style.transform=`translateY(${Math.min(d,150)-60}px) rotate(${d*2}deg)`;},{passive:true});
+addEventListener("touchend",()=>{if(y!=null&&d>120&&scrollY<=0){y=null;s.style.transform="translateY(80px)";location.reload();}else reset();});
+addEventListener("touchcancel",reset);
+}
+</script>
 </body>
 <script src="web.js"></script>
 </html>

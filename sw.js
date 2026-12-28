@@ -4,7 +4,7 @@ self.oninstall=e=>e.waitUntil(caches.open("shell").then(c=>c.addAll(["./","index
 self.onactivate=e=>e.waitUntil(clients.claim());
 self.onfetch=e=>{
 const u=new URL(e.request.url);
-if(e.request.method!="GET"||!HOSTS.includes(u.hostname)||/admin\.html$|\.apk$/.test(u.pathname))return;
+if(e.request.method!="GET"||!HOSTS.includes(u.hostname)||/admin\.html$|\.apk$|\.pdf$/.test(u.pathname))return;
 e.respondWith(fetch(e.request).then(r=>{
 if(r.ok||r.type=="opaque"){const x=r.clone();caches.open("shell").then(c=>c.put(e.request,x));}
 return r;

@@ -3,7 +3,8 @@ if(!window.App)(()=>{
 const d=document.documentElement,reader=location.pathname.endsWith("reader.html");
 d.classList.toggle("dark",localStorage.theme?localStorage.theme=="dark":matchMedia("(prefers-color-scheme: dark)").matches);
 const css=document.createElement("style");
-css.textContent=`html.dark header,html.dark #dr h2{background:#1b1b1b!important}
+css.textContent=`html.dark #s{background:#2b2830;color:#f3eff1}html.dark .ring b{background:none;color:#fff}html.dark .dl .ring svg{stroke:#45414a}
+html.dark header,html.dark #dr h2{background:#1b1b1b!important}
 html.dark #dr{background:#1f1c22!important;color:#f3eff1}
 html.dark #sh div{background:#1f1c22;color:#f3eff1}
 html.dark #sh button:last-child{background:#332f38;color:#f3eff1}
