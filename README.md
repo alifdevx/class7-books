@@ -1,38 +1,38 @@
-# Class 7 Books
+# ক্লাস ৭-এর বই
 
 সপ্তম শ্রেণির বই, বাংলা ও ইংলিশ ভার্শন।
 
-A simple web app for Class 7 textbooks in Bangla and English versions, with an admin panel to manage the book list.
+ক্লাস ৭-এর পাঠ্যবই পড়ার একটি সহজ ওয়েব অ্যাপ। বইয়ের তালিকা পরিচালনার জন্য এতে অ্যাডমিন প্যানেল আছে।
 
-**Website:** https://alifdevx.github.io/class7-books/
-**Android app:** [class7-books.apk](class7-books.apk)
+**ওয়েবসাইট:** https://alifdevx.github.io/class7-books/
+**অ্যান্ড্রয়েড অ্যাপ:** [class7-books.apk](class7-books.apk)
 
-## Admin panel (`admin.html`)
+## অ্যাডমিন প্যানেল (`admin.html`)
 
-- Email and password login (Firebase Authentication)
-- Add, edit, reorder and delete books for both versions
-- Upload PDFs (up to 90 MB) to the [class7-pdf](https://github.com/alifdevx/class7-pdf) repository
-- Save the book list to Cloud Firestore
-- View ratings and feedback
+- ইমেইল ও পাসওয়ার্ড দিয়ে লগইন (Firebase Authentication)
+- দুই ভার্শনের বই যোগ, সম্পাদনা, ক্রম পরিবর্তন ও মুছে ফেলা
+- [class7-pdf](https://github.com/alifdevx/class7-pdf) রিপোজিটরিতে PDF আপলোড (সর্বোচ্চ ৯০ MB)
+- বইয়ের তালিকা Cloud Firestore-এ সংরক্ষণ
+- রেটিং ও মতামত দেখা
 
-## Main files
+## প্রধান ফাইলসমূহ
 
-| File | Purpose |
+| ফাইল | কাজ |
 |---|---|
-| `index.html` | Home page |
-| `reader.html` | Book reader |
-| `admin.html` | Admin panel |
-| `config.js` | Firebase config and default books |
-| `manifest.webmanifest`, `sw.js` | Web app install and caching |
+| `index.html` | হোম পেজ |
+| `reader.html` | বই পড়ার পেজ |
+| `admin.html` | অ্যাডমিন প্যানেল |
+| `config.js` | Firebase কনফিগ ও ডিফল্ট বইয়ের তালিকা |
+| `manifest.webmanifest`, `sw.js` | ওয়েব অ্যাপ ইনস্টল ও ক্যাশিং |
 
-## Setup
+## সেটআপ
 
-1. Add your Firebase config to `config.js`.
-2. In Firebase, enable Email/Password sign-in and create the admin user.
-3. Set Firestore rules so that only the admin can change the book list.
-4. In `admin.html`, set `OWNER` and `REPO` to your PDF repository.
-5. Enable GitHub Pages for both repositories.
+1. `config.js` ফাইলে আপনার Firebase কনফিগ যোগ করুন।
+2. Firebase-এ Email/Password সাইন-ইন চালু করুন এবং অ্যাডমিন ইউজার তৈরি করুন।
+3. Firestore rules এমনভাবে সেট করুন যেন শুধু অ্যাডমিন বইয়ের তালিকা পরিবর্তন করতে পারে।
+4. `admin.html` ফাইলে `OWNER` ও `REPO`-তে আপনার PDF রিপোজিটরির তথ্য দিন।
+5. দুটি রিপোজিটরিতেই GitHub Pages চালু করুন।
 
-## GitHub token
+## GitHub টোকেন
 
-PDF upload needs a fine-grained token with **Contents: Read and write** on the PDF repository only. Enter it in the admin panel when asked. It is kept in that browser only. Never commit it to the repository.
+PDF আপলোডের জন্য একটি fine-grained টোকেন লাগে, যার শুধু PDF রিপোজিটরিতে **Contents: Read and write** অনুমতি থাকবে। চাওয়া হলে অ্যাডমিন প্যানেলে টোকেনটি দিন। এটি শুধু ওই ব্রাউজারেই থাকে। কখনো রিপোজিটরিতে কমিট করবেন না।
