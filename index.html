@@ -9,6 +9,7 @@ window.toast=m=>{document.getElementById("tst")?.remove();const t=document.creat
 window.alert=window.toast;
 </script>
 <style>
+@view-transition{navigation:auto}
 html.dark,html.dark body{background:#141216;color:#f3eff1}
 #tst{position:fixed;left:16px;right:16px;bottom:28px;z-index:20;max-width:440px;margin:auto;padding:14px 20px;border-radius:18px;background:#fff;color:#1d1a1f;border-left:6px solid #e53935;box-shadow:0 8px 30px #0004;font:600 16px/1.5 "Hind Siliguri",sans-serif;text-align:center;animation:tst .25s ease-out}
 html.dark #tst{background:#2b2830;color:#f3eff1}
@@ -179,6 +180,7 @@ height:26px
 </header>
 
 <main id="list"></main>
+<script>document.getElementById("list").innerHTML=localStorage["html_"+(localStorage.ver=="en"?"en":"bn")]||"";</script>
 
 <script type="module">
 import{firebaseConfig,V,defaultBooks,driveKey}from"./config.js";
@@ -230,6 +232,7 @@ btn[id].innerHTML=tick;
 }catch(e){btn[id].innerHTML=down;alert("ডাউনলোড হয়নি ("+e.message+")");}
 prog.delete(id);
 }
+const keep=()=>{if(!$("s").value)localStorage["html_"+(en?"en":"bn")]=$("list").innerHTML;};
 function render(q=""){
 $("list").replaceChildren();
 if(!books.length)$("list").textContent="English Version-এর বই শিগগিরই যোগ হবে।";
@@ -242,9 +245,10 @@ t.textContent=b.name;a.innerHTML=down;
 a.setAttribute("aria-label",b.name);
 a.onclick=t.onclick=()=>get(b,a);
 const id=fid(b.url);
-if(id){btn[id]=a;if(prog.has(id))ring(id);else has(id).then(y=>{if(y)a.innerHTML=tick});}
+if(id){btn[id]=a;if(prog.has(id))ring(id);else{if(localStorage["got_"+id])a.innerHTML=tick;has(id).then(y=>{if(prog.has(id))return;a.innerHTML=y?tick:down;if(y)localStorage["got_"+id]=1;else delete localStorage["got_"+id];keep();});}}
 r.append(n,t,a);$("list").append(r);
 });
+keep();
 }
 $("toggle").onclick=()=>$("s").classList.toggle("show");
 $("s").oninput=e=>render(e.target.value);
@@ -273,10 +277,9 @@ window.refresh();
 <script defer src="popup.js"></script>
 <style>
 html,body{overscroll-behavior-y:contain}
-#ptr{position:fixed;top:0;left:50%;z-index:9;width:44px;height:44px;margin-left:-22px;border-radius:50%;background:#fff;box-shadow:0 3px 12px #0004;display:grid;place-items:center;transform:translateY(-60px);pointer-events:none}
-html.dark #ptr{background:#2b2830}
+#ptr{position:fixed;top:0;right:64px;z-index:9;width:44px;height:44px;display:grid;place-items:center;transform:translateY(-60px);pointer-events:none}
 #ptr svg{width:26px;height:26px}
-#ptr circle{fill:none;stroke:#e53935;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:var(--a,0) 100}
+#ptr circle{fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:var(--a,0) 100}
 #ptr.spin svg{animation:sp .8s linear infinite}
 #ptr.spin circle{stroke-dasharray:70 100}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -290,11 +293,11 @@ const icon=s.firstChild;
 let y=null,d=0,busy=false;
 const move=(top,ease)=>{s.style.transition=ease?"transform .3s cubic-bezier(.2,.8,.2,1)":"none";s.style.transform=`translateY(${top}px)`;};
 addEventListener("touchstart",e=>{y=!busy&&scrollY<=0&&e.touches.length==1&&!document.body.classList.contains("open")&&!e.target.closest("#dr,#sh,input")?e.touches[0].clientY:null;d=0;},{passive:true});
-addEventListener("touchmove",e=>{if(y==null)return;d=Math.max(0,e.touches[0].clientY-y);icon.style.setProperty("--a",Math.min(d/120,1)*75);icon.style.transform=`rotate(${d*1.5}deg)`;move(Math.min(d*.6,90)-60);},{passive:true});
+addEventListener("touchmove",e=>{if(y==null)return;d=Math.max(0,e.touches[0].clientY-y);icon.style.setProperty("--a",Math.min(d/120,1)*75);icon.style.transform=`rotate(${d*1.5}deg)`;move(Math.min(d*.6,80)-60);},{passive:true});
 addEventListener("touchend",async()=>{
 if(y==null)return;y=null;
 if(d<=120||!window.refresh)return move(-60,true);
-busy=true;move(24,true);icon.style.transform="";s.className="spin";
+busy=true;move(20,true);icon.style.transform="";s.className="spin";
 const ok=await Promise.race([window.refresh(),new Promise(r=>setTimeout(r,8000,false))]);
 await new Promise(r=>setTimeout(r,600));
 s.className="";move(-60,true);busy=false;

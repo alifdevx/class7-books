@@ -7,6 +7,7 @@ window.toast=m=>{document.getElementById("tst")?.remove();const t=document.creat
 window.alert=window.toast;
 </script>
 <style>
+@view-transition{navigation:auto}
 html.dark,html.dark body{background:#141216;color:#f3eff1}
 #tst{position:fixed;left:16px;right:16px;bottom:28px;z-index:20;max-width:440px;margin:auto;padding:14px 20px;border-radius:18px;background:#fff;color:#1d1a1f;border-left:6px solid #e53935;box-shadow:0 8px 30px #0004;font:600 16px/1.5 "Hind Siliguri",sans-serif;text-align:center;animation:tst .25s ease-out}
 html.dark #tst{background:#2b2830;color:#f3eff1}
@@ -51,6 +52,8 @@ button{border:0;background:none}
 .pill.off{background:var(--card);color:var(--ink)}
 .stars{display:flex;justify-content:center;gap:6px;margin:24px 0}.stars button{font-size:52px;color:#c9c3c6}.stars button.on{color:#f5b301}
 textarea{width:100%;margin-bottom:16px;padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+.step{display:flex;align-items:center;justify-content:space-between;margin:50px 0}.step .big{margin:0}
+.step button{flex:none;width:56px;height:56px;border-radius:50%;background:var(--card);font-size:30px}
 </style>
 <header><a href="./" aria-label="ফিরে যান"><svg viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></a><span id="h"></span></header>
 <main id="m"></main>
@@ -144,8 +147,8 @@ $("m").innerHTML='<div class="big">🎉</div><p class="mid">ধন্যবা�
 }
 function clock(title,key,down){
 $("h").textContent=title;
-const s=C.read(key);s.min=25;
-$("m").innerHTML='<div class="big" id="o"></div><div class="mid"><button class="pill" id="go"></button><button class="pill" id="re">রিসেট</button></div>';
+const s=C.read(key);s.min=s.min||25;
+$("m").innerHTML=(down?'<div class="step"><button id="dec" aria-label="৫ মিনিট কমান">−</button><div class="big" id="o"></div><button id="inc" aria-label="৫ মিনিট বাড়ান">+</button></div>':'<div class="big" id="o"></div>')+'<div class="mid"><button class="pill" id="go"></button><button class="pill" id="re">রিসেট</button></div>';
 const keep=()=>{C.save(key,s);draw();};
 const draw=()=>{
 if(down&&s.from&&C.elapsed(s)>=s.min*60000){s.from=s.used=0;C.save(key,s);navigator.vibrate?.([500,200,500]);alert("সময় শেষ!");}
@@ -154,6 +157,7 @@ $("go").textContent=s.from?"থামান":"শুরু";
 };
 $("go").onclick=()=>{if(s.from){s.used=C.elapsed(s);s.from=0;}else s.from=Date.now();keep();};
 $("re").onclick=()=>{s.from=s.used=0;keep();};
+if(down){const set=n=>{s.min=Math.min(180,Math.max(5,n));s.from=s.used=0;keep();};$("dec").onclick=()=>set(s.min-5);$("inc").onclick=()=>set(s.min+5);}
 setInterval(draw,200);draw();
 }
 (views[location.hash.slice(1)]||views.list)();
