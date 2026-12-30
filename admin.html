@@ -170,7 +170,7 @@ if(!firebaseConfig.apiKey){
   }
 
   // PDF সরাসরি GitHub রিপোতে তোলা। token শুধু এই ফোনের ব্রাউজারে থাকে, ফাইলে লেখা নেই।
-  const OWNER="mdalif-007",REPO="class7-pdf",uploading=new Map();
+  const OWNER="alifdevx",REPO="class7-pdf",uploading=new Map();
   addEventListener("beforeunload",e=>{if(uploading.size)e.preventDefault();});
   function upload(file,book,btn){
     if(uploading.has(book))return;
