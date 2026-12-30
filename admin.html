@@ -114,10 +114,10 @@ const $=id=>document.getElementById(id);
 const dg="০১২৩৪৫৬৭৮৯";
 const bn=n=>String(n).replace(/\d/g,d=>dg[d]);
 let tTimer;
-function toast(t){
+function toast(t,ms=2600){
   const el=$("toast");
   el.textContent=t;el.classList.add("show");
-  clearTimeout(tTimer);tTimer=setTimeout(()=>el.classList.remove("show"),2600);
+  clearTimeout(tTimer);tTimer=setTimeout(()=>el.classList.remove("show"),ms);
 }
 
 if(!firebaseConfig.apiKey){
@@ -176,11 +176,16 @@ if(!firebaseConfig.apiKey){
     if(uploading.has(book))return;
     if(!/\.pdf$/i.test(file.name))return toast("শুধু PDF ফাইল দিন।");
     if(file.size>90*1024*1024)return toast("ফাইল ৯০ MB-র বড়, ছোট করে দিন।");
-    const token=(localStorage.ghToken||prompt("GitHub token দিন (শুধু class7-pdf রিপোর):")||"").trim();
-    if(!token)return;
+    let token=localStorage.ghToken;
+    if(!token){
+      const t=prompt("GitHub token দিন (শুধু class7-pdf রিপোর):");
+      if(t===null)return;
+      token=t.replace(/\W/g,"");
+      if(!/^(github_pat_|ghp_)/.test(token))return toast("পুরো token দিন। এটা github_pat_ বা ghp_ দিয়ে শুরু হয়।",8000);
+    }
     const job={btn,text:""};uploading.set(book,job);
     const show=t=>{job.text=t;job.btn.textContent=t;job.btn.disabled=true;};
-    const end=msg=>{uploading.delete(book);draw();toast(msg);};
+    const end=(msg,ms)=>{uploading.delete(book);draw();toast(msg,ms);};
     show("ফাইল পড়া হচ্ছে...");
     const reader=new FileReader();
     reader.onerror=()=>end("ফাইল পড়া যায়নি।");
@@ -197,9 +202,10 @@ if(!firebaseConfig.apiKey){
           book.url=`https://${OWNER}.github.io/${REPO}/${name}`;
           return end("আপলোড হয়েছে। এবার 'সেভ করুন' চাপুন।");
         }
-        if(x.status===401)localStorage.removeItem("ghToken");
-        if(x.status===403||x.status===404)localStorage.removeItem("ghToken");
-        end("আপলোড হয়নি ("+x.status+")। token ও তার অনুমতি দেখুন।");
+        if([401,403,404].includes(x.status))localStorage.removeItem("ghToken");
+        let why="";try{why=JSON.parse(x.responseText).message||"";}catch{}
+        const tip={401:"token ভুল, মেয়াদ শেষ বা বাতিল।",403:"token-এ Contents: Read and write দিন।",404:"token-এ class7-pdf repo বাছা আছে কিনা দেখুন।"}[x.status]||"";
+        end("আপলোড হয়নি ("+x.status+")। "+tip+" "+why,8000);
       };
       show("আপলোড হচ্ছে...");
       x.send(JSON.stringify({message:"Add "+file.name,content:reader.result.split(",")[1]}));
