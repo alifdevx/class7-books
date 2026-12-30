@@ -1,6 +1,17 @@
 <!doctype html>
 <html lang="bn">
 <meta charset="utf-8">
+<script>
+if(localStorage.theme?localStorage.theme=="dark":window.App?App.systemDark():matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.classList.add("dark");
+window.toast=m=>{document.getElementById("tst")?.remove();const t=document.createElement("div");t.id="tst";t.setAttribute("role","status");t.textContent=m;(document.body||document.documentElement).append(t);clearTimeout(window.tstT);window.tstT=setTimeout(()=>t.remove(),4000);};
+window.alert=window.toast;
+</script>
+<style>
+html.dark,html.dark body{background:#141216;color:#f3eff1}
+#tst{position:fixed;left:16px;right:16px;bottom:28px;z-index:20;max-width:440px;margin:auto;padding:14px 20px;border-radius:18px;background:#fff;color:#1d1a1f;border-left:6px solid #e53935;box-shadow:0 8px 30px #0004;font:600 16px/1.5 "Hind Siliguri",sans-serif;text-align:center;animation:tst .25s ease-out}
+html.dark #tst{background:#2b2830;color:#f3eff1}
+@keyframes tst{from{opacity:0;transform:translateY(16px)}}
+</style>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>বই পড়ুন</title>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600&display=swap" rel="stylesheet">
@@ -97,5 +108,5 @@ to(keep);keep=undefined;
 $("t").textContent=q.get("name");
 }catch(e){$("t").textContent="খোলা যায়নি: "+e.message;}
 </script>
-<script src="web.js"></script>
+<script defer src="web.js"></script>
 </html>
