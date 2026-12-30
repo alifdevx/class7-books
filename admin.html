@@ -176,6 +176,9 @@ if(!firebaseConfig.apiKey){
     if(uploading.has(book))return;
     if(!/\.pdf$/i.test(file.name))return toast("শুধু PDF ফাইল দিন।");
     if(file.size>90*1024*1024)return toast("ফাইল ৯০ MB-র বড়, ছোট করে দিন।");
+    // ফাইলের নাম হবে বইয়ের নামে
+    const slug=(book.name||"").normalize("NFC").replace(/[^\p{L}\p{M}\p{N}\u200c\u200d]+/gu,"-").replace(/^-+|-+$/g,"").slice(0,60);
+    if(!slug)return toast("আগে বইয়ের নাম লিখুন।");
     let token=localStorage.ghToken;
     if(!token){
       const t=prompt("GitHub token দিন (শুধু class7-pdf রিপোর):");
@@ -189,9 +192,15 @@ if(!firebaseConfig.apiKey){
     show("ফাইল পড়া হচ্ছে...");
     const reader=new FileReader();
     reader.onerror=()=>end("ফাইল পড়া যায়নি।");
-    reader.onload=()=>{
-      const name="b-"+Date.now()+".pdf",x=new XMLHttpRequest();
-      x.open("PUT",`https://api.github.com/repos/${OWNER}/${REPO}/contents/${name}`);
+    reader.onload=async()=>{
+      const api=n=>`https://api.github.com/repos/${OWNER}/${REPO}/contents/${encodeURIComponent(n)}`;
+      let name=slug+".pdf";
+      // একই নামের ফাইল থাকলে -2, -3 যোগ হবে
+      try{
+        for(let i=2;(await fetch(api(name),{method:"HEAD",cache:"no-store",headers:{Authorization:"Bearer "+token}})).ok;i++)name=`${slug}-${i}.pdf`;
+      }catch{return end("আপলোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।");}
+      const x=new XMLHttpRequest();
+      x.open("PUT",api(name));
       x.setRequestHeader("Authorization","Bearer "+token);
       x.setRequestHeader("Accept","application/vnd.github+json");
       x.upload.onprogress=e=>{if(e.lengthComputable)show("আপলোড হচ্ছে "+bn(Math.round(e.loaded/e.total*100))+"%");};
@@ -199,7 +208,7 @@ if(!firebaseConfig.apiKey){
       x.onload=()=>{
         if(x.status===201){
           localStorage.ghToken=token;
-          book.url=`https://${OWNER}.github.io/${REPO}/${name}`;
+          book.url=`https://${OWNER}.github.io/${REPO}/${encodeURIComponent(name)}`;
           return end("আপলোড হয়েছে। এবার 'সেভ করুন' চাপুন।");
         }
         if([401,403,404].includes(x.status))localStorage.removeItem("ghToken");
