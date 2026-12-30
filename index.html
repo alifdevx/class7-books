@@ -11,6 +11,8 @@ window.alert=window.toast;
 <style>
 @view-transition{navigation:auto}
 html.dark,html.dark body{background:#141216;color:#f3eff1}
+html.dark header{background:#1b1b1b}
+#ptr{background:none!important;box-shadow:none!important}
 #tst{position:fixed;left:16px;right:16px;bottom:28px;z-index:20;max-width:440px;margin:auto;padding:14px 20px;border-radius:18px;background:#fff;color:#1d1a1f;border-left:6px solid #e53935;box-shadow:0 8px 30px #0004;font:600 16px/1.5 "Hind Siliguri",sans-serif;text-align:center;animation:tst .25s ease-out}
 html.dark #tst{background:#2b2830;color:#f3eff1}
 @keyframes tst{from{opacity:0;transform:translateY(16px)}}
@@ -207,7 +209,7 @@ a.querySelector("b").textContent=bn(prog.get(id))+"%";
 async function get(b,a){
 const id=fid(b.url);
 const drive=isDrive(b.url);
-if(!id||(drive&&!driveKey))return open(b.url,"_blank");
+if(!id||(drive&&!driveKey))return /^https?:/i.test(new URL(b.url,location.href).protocol)&&open(b.url,"_blank");
 if(prog.has(id))return;
 if(await has(id))return location.href="reader.html?id="+id+"&name="+encodeURIComponent(b.name);
 if(prog.has(id))return;

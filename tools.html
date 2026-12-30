@@ -9,6 +9,7 @@ window.alert=window.toast;
 <style>
 @view-transition{navigation:auto}
 html.dark,html.dark body{background:#141216;color:#f3eff1}
+html.dark header{background:#1b1b1b}
 #tst{position:fixed;left:16px;right:16px;bottom:28px;z-index:20;max-width:440px;margin:auto;padding:14px 20px;border-radius:18px;background:#fff;color:#1d1a1f;border-left:6px solid #e53935;box-shadow:0 8px 30px #0004;font:600 16px/1.5 "Hind Siliguri",sans-serif;text-align:center;animation:tst .25s ease-out}
 html.dark #tst{background:#2b2830;color:#f3eff1}
 @keyframes tst{from{opacity:0;transform:translateY(16px)}}
@@ -50,7 +51,7 @@ button{border:0;background:none}
 .keys button{background:var(--key)}.keys button.op{background:var(--opb);color:var(--opc)}.keys button.eq{background:#e53935;color:#fff}
 [data-v]{padding:12px 18px;white-space:nowrap}
 .pill.off{background:var(--card);color:var(--ink)}
-.stars{display:flex;justify-content:center;gap:6px;margin:24px 0}.stars button{font-size:52px;color:#c9c3c6}.stars button.on{color:#f5b301}
+.stars{background:none!important;display:flex;justify-content:center;gap:6px;margin:24px 0}.stars button{font-size:52px;color:#c9c3c6}.stars button.on{color:#f5b301}
 textarea{width:100%;margin-bottom:16px;padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
 .step{display:flex;align-items:center;justify-content:space-between;margin:50px 0}.step .big{margin:0}
 .step button{flex:none;width:56px;height:56px;border-radius:50%;background:var(--card);font-size:30px}
@@ -96,9 +97,9 @@ draw();
 },
 rate(){
 $("h").textContent="৫ স্টার দিন";
-$("m").innerHTML='<p class="mid">অ্যাপটি কেমন লাগলো?</p><div class="stars" id="s"></div><div class="mid"><button class="pill" id="go">পাঠান</button></div>';
+$("m").innerHTML='<p class="mid">অ্যাপটি কেমন লাগলো?</p><div class="stars" id="st"></div><div class="mid"><button class="pill" id="go">পাঠান</button></div>';
 let n=0;
-for(let i=1;i<=5;i++)$("s").append(el("button",{textContent:"★",ariaLabel:i+" স্টার",onclick:()=>{n=i;[...$("s").children].forEach((b,j)=>b.className=j<i?"on":"");}}));
+for(let i=1;i<=5;i++)$("st").append(el("button",{textContent:"★",ariaLabel:i+" স্টার",onclick:()=>{n=i;[...$("st").children].forEach((b,j)=>b.className=j<i?"on":"");}}));
 $("go").onclick=()=>n?send({stars:n,text:""},$("go")):alert("স্টার বেছে নিন।");
 },
 feedback(){
