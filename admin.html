@@ -207,7 +207,9 @@ if(!firebaseConfig.apiKey){
   }
 
   // PDF সরাসরি GitHub রিপোতে তোলা। token শুধু এই ফোনের ব্রাউজারে থাকে, ফাইলে লেখা নেই।
-  const OWNER="alifdevx",REPO="class7-pdf",uploading=new Map();
+  // ২৫ MB-র বড় ফাইল ভাগ হয়ে ওঠে, রিপোর join.yml সেগুলো জোড়া লাগায়।
+  const OWNER="alifdevx",REPO="class7-pdf",PART=25*1024*1024,uploading=new Map();
+  const API=`https://api.github.com/repos/${OWNER}/${REPO}`;
   addEventListener("beforeunload",e=>{if(uploading.size)e.preventDefault();});
   const tk=$("tk"),ti=$("tkIn"),clean=()=>ti.value.replace(/\W/g,"");
   const hideToken=h=>{ti.classList.toggle("hide",h);$("tkEye").textContent=h?"দেখুন":"লুকান";};
@@ -225,6 +227,53 @@ if(!firebaseConfig.apiKey){
     if(!/^(github_pat_|ghp_)/.test(clean()))return $("tkErr").textContent="পুরো token দিন। এটা github_pat_ বা ghp_ দিয়ে শুরু হয়।";
     tk.close("ok");
   };
+  async function gh(token,path,method="GET",body){
+    const r=await fetch(API+path,{method,cache:"no-store",headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","Content-Type":"application/json"},body:body&&JSON.stringify(body)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw{status:r.status,message:d.message};
+    return d;
+  }
+  const b64=blob=>new Promise((ok,no)=>{
+    const r=new FileReader();
+    r.onload=()=>ok(r.result.slice(r.result.indexOf(",")+1));
+    r.onerror=()=>no({read:true});
+    r.readAsDataURL(blob);
+  });
+  // অল্প অল্প করে পড়া হয়, যাতে ফোনের মেমোরি না ভরে
+  async function sendBlob(token,part,progress){
+    const body=['{"encoding":"base64","content":"'],step=3*1024*1024;
+    for(let i=0;i<part.size;i+=step)body.push(new Blob([await b64(part.slice(i,i+step))]));
+    body.push('"}');
+    return new Promise((ok,no)=>{
+      const x=new XMLHttpRequest();
+      x.open("POST",API+"/git/blobs");
+      x.setRequestHeader("Authorization","Bearer "+token);
+      x.setRequestHeader("Accept","application/vnd.github+json");
+      x.upload.onprogress=e=>{if(e.lengthComputable)progress(e.loaded/e.total);};
+      x.onerror=()=>no({});
+      x.onload=()=>{
+        let d={};try{d=JSON.parse(x.responseText);}catch{}
+        x.status===201?ok(d.sha):no({status:x.status,message:d.message});
+      };
+      x.send(new Blob(body,{type:"application/json"}));
+    });
+  }
+  async function head(token,branch){
+    const sha=(await gh(token,"/git/ref/heads/"+branch)).object.sha;
+    const tree=(await gh(token,"/git/commits/"+sha)).tree.sha;
+    const paths=new Set((await gh(token,`/git/trees/${tree}?recursive=1`)).tree.map(f=>f.path));
+    return{sha,tree,paths};
+  }
+  // মাঝখানে অন্য commit হলে আবার চেষ্টা করে
+  async function commit(token,branch,message,entries){
+    for(let i=1;;i++){
+      const h=await head(token,branch);
+      const tree=(await gh(token,"/git/trees","POST",{base_tree:h.tree,tree:entries(h.paths).map(e=>({mode:"100644",type:"blob",...e}))})).sha;
+      const c=(await gh(token,"/git/commits","POST",{message,tree,parents:[h.sha]})).sha;
+      try{return await gh(token,"/git/refs/heads/"+branch,"PATCH",{sha:c});}
+      catch(e){if(e.status!==422||i===5)throw e;}
+    }
+  }
   async function upload(file,book,btn){
     if(uploading.has(book))return;
     if(!/\.pdf$/i.test(file.name))return toast("শুধু PDF ফাইল দিন।");
@@ -241,36 +290,42 @@ if(!firebaseConfig.apiKey){
     const show=t=>{job.text=t;job.btn.textContent=t;job.btn.disabled=true;};
     const end=(msg,ms)=>{uploading.delete(book);draw();toast(msg,ms);};
     show("ফাইল পড়া হচ্ছে...");
-    const reader=new FileReader();
-    reader.onerror=()=>end("ফাইল পড়া যায়নি।");
-    reader.onload=async()=>{
-      const api=n=>`https://api.github.com/repos/${OWNER}/${REPO}/contents/${encodeURIComponent(n)}`;
-      let name=slug+".pdf";
-      // একই নামের ফাইল থাকলে -2, -3 যোগ হবে
-      try{
-        for(let i=2;(await fetch(api(name),{method:"HEAD",cache:"no-store",headers:{Authorization:"Bearer "+token}})).ok;i++)name=`${slug}-${i}.pdf`;
-      }catch{return end("আপলোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।");}
-      const x=new XMLHttpRequest();
-      x.open("PUT",api(name));
-      x.setRequestHeader("Authorization","Bearer "+token);
-      x.setRequestHeader("Accept","application/vnd.github+json");
-      x.upload.onprogress=e=>{if(e.lengthComputable)show("আপলোড হচ্ছে "+bn(Math.round(e.loaded/e.total*100))+"%");};
-      x.onerror=()=>end("আপলোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।");
-      x.onload=()=>{
-        if(x.status===201){
-          localStorage.ghToken=token;
-          book.url=`https://${OWNER}.github.io/${REPO}/${encodeURIComponent(name)}`;
-          return end("আপলোড হয়েছে। এবার 'সেভ করুন' চাপুন।");
+    try{
+      const branch=(await gh(token,"")).default_branch;
+      const big=file.size>PART,count=Math.ceil(file.size/PART);
+      if(big&&!(await head(token,branch)).paths.has(".github/workflows/join.yml"))
+        return end("class7-pdf repo-তে .github/workflows/join.yml নেই। আগে সেটা যোগ করুন।",8000);
+      const shas=[];
+      for(let i=0;i<count;i++)shas.push(await sendBlob(token,file.slice(i*PART,(i+1)*PART),p=>show("আপলোড হচ্ছে "+bn(Math.round((i+p)/count*100))+"%")));
+      let name;
+      await commit(token,branch,"Add "+file.name,paths=>{
+        // একই নামের ফাইল থাকলে -2, -3 যোগ হবে
+        name=slug+".pdf";
+        for(let i=2;paths.has(name)||paths.has(`_parts/${name}.part00`);i++)name=`${slug}-${i}.pdf`;
+        return shas.map((sha,i)=>({path:big?`_parts/${name}.part${String(i).padStart(2,"0")}`:name,sha}));
+      });
+      if(big){
+        show("জোড়া লাগছে... পেজ বন্ধ করবেন না");
+        let joined=false;
+        for(let t=0;t<60&&!joined;t++){
+          await new Promise(r=>setTimeout(r,5000));
+          joined=(await head(token,branch).catch(()=>null))?.paths.has(name);
         }
-        if([401,403,404].includes(x.status))localStorage.removeItem("ghToken");
-        let why="";try{why=JSON.parse(x.responseText).message||"";}catch{}
-        const tip={401:"token ভুল, মেয়াদ শেষ বা বাতিল।",403:"token-এ Contents: Read and write দিন।",404:"token-এ class7-pdf repo বাছা আছে কিনা দেখুন।"}[x.status]||"";
-        end("আপলোড হয়নি ("+x.status+")। "+tip+" "+why,8000);
-      };
-      show("আপলোড হচ্ছে...");
-      x.send(JSON.stringify({message:"Add "+file.name,content:reader.result.split(",")[1]}));
-    };
-    reader.readAsDataURL(file);
+        if(!joined)return end("জোড়া লাগেনি। class7-pdf-এর Actions ট্যাব দেখুন।",8000);
+        // নিজের token দিয়ে commit না করলে GitHub Pages নতুন ফাইল প্রকাশ করে না
+        const sha=(await gh(token,"/git/blobs","POST",{content:name+" "+Date.now(),encoding:"utf-8"})).sha;
+        await commit(token,branch,"Publish "+name,()=>[{path:".published",sha}]);
+      }
+      localStorage.ghToken=token;
+      book.url=`https://${OWNER}.github.io/${REPO}/${encodeURIComponent(name)}`;
+      end("আপলোড হয়েছে। এবার 'সেভ করুন' চাপুন।"+(big?" লিংক চালু হতে কয়েক মিনিট লাগতে পারে।":""));
+    }catch(e){
+      if(e.read)return end("ফাইল পড়া যায়নি।");
+      if(!e.status)return end("আপলোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।");
+      if([401,403,404].includes(e.status))localStorage.removeItem("ghToken");
+      const tip={401:"token ভুল, মেয়াদ শেষ বা বাতিল।",403:"token-এ Contents: Read and write দিন।",404:"token-এ class7-pdf repo বাছা আছে কিনা দেখুন।"}[e.status]||"";
+      end("আপলোড হয়নি ("+e.status+")। "+tip+" "+(e.message||""),8000);
+    }
   }
 
   $("login").onsubmit=async e=>{
