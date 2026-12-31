@@ -52,7 +52,7 @@ details[open] em{display:none}
 .dock{position:fixed;inset:auto 0 0;background:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
 .dock-in{display:flex;gap:12px;max-width:640px;margin:auto}
 .dock-in .btn{flex:1}
-#toast{position:fixed;left:16px;right:16px;bottom:100px;max-width:420px;margin:auto;background:var(--deep);color:#fff;border-radius:12px;padding:12px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:var(--deep);color:#fff;border-radius:16px;padding:14px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.show{opacity:1}
 #fb{position:fixed;inset:0;z-index:8;overflow:auto;background:var(--bg)}
 .fbbar .seg{flex:1;margin:0}
@@ -62,6 +62,23 @@ details[open] em{display:none}
 .fbi.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
 .fbi small{display:block;font-size:15px;color:#55527a}
 .stars{color:#B45309;font-size:22px;letter-spacing:2px}
+#tk{width:calc(100% - 32px);max-width:380px;margin:9vh auto auto;padding:0;border:0;border-radius:26px;background:#fff;color:var(--ink)}
+#tk::backdrop{background:rgba(31,27,75,.68)}
+.tkhead{background:var(--navy);color:#fff;text-align:center;padding:22px 20px;border-radius:26px}
+.tkhead h2{margin:0;font-size:22px}
+.tkhead p{margin:2px 0 0;color:#C7D2FE}
+#tkForm{padding:18px}
+#tkForm label{margin:0 0 6px}
+.tkbox{display:flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:16px;padding:4px 5px 4px 14px;background:var(--soft)}
+.tkbox:focus-within{border-color:var(--navy);background:#fff}
+.tkbox input{flex:1;min-width:0;margin:0;padding:9px 0;border:0;border-radius:0;background:none;outline:0}
+.tkbox input.hide{-webkit-text-security:disc}
+.tkbox button{flex:none;font-weight:700;color:var(--navy);background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:6px 12px}
+#tkForm p{margin:10px 0 0;font-size:15px;color:#55527a}
+#tkForm #tkErr{color:#BE185D;font-weight:700}
+#tkErr:empty{display:none}
+.tkbtns{display:flex;gap:10px;margin-top:18px}
+.tkbtns .btn{flex:1}
 </style>
 </head>
 <body>
@@ -104,6 +121,26 @@ details[open] em{display:none}
     <button id="save" class="btn">সেভ করুন</button>
   </div>
 </div>
+
+<dialog id="tk" aria-labelledby="tkTitle">
+  <div class="tkhead">
+    <h2 id="tkTitle">GitHub token দিন</h2>
+    <p>শুধু class7-pdf রিপোর token</p>
+  </div>
+  <form id="tkForm">
+    <label for="tkIn">Token</label>
+    <div class="tkbox">
+      <input id="tkIn" class="hide" type="text" placeholder="github_pat_..." autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button type="button" id="tkEye">দেখুন</button>
+    </div>
+    <p id="tkErr" role="alert"></p>
+    <p>Token শুধু এই ফোনের ব্রাউজারে থাকবে।</p>
+    <div class="tkbtns">
+      <button type="button" id="tkNo" class="btn soft">বাতিল</button>
+      <button class="btn">আপলোড করুন</button>
+    </div>
+  </form>
+</dialog>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -172,7 +209,23 @@ if(!firebaseConfig.apiKey){
   // PDF সরাসরি GitHub রিপোতে তোলা। token শুধু এই ফোনের ব্রাউজারে থাকে, ফাইলে লেখা নেই।
   const OWNER="alifdevx",REPO="class7-pdf",uploading=new Map();
   addEventListener("beforeunload",e=>{if(uploading.size)e.preventDefault();});
-  function upload(file,book,btn){
+  const tk=$("tk"),ti=$("tkIn"),clean=()=>ti.value.replace(/\W/g,"");
+  const hideToken=h=>{ti.classList.toggle("hide",h);$("tkEye").textContent=h?"দেখুন":"লুকান";};
+  const askToken=()=>new Promise(done=>{
+    if(tk.open)return done(null);
+    ti.value="";$("tkErr").textContent="";hideToken(true);tk.returnValue="";
+    tk.onclose=()=>{done(tk.returnValue==="ok"?clean():null);ti.value="";};
+    tk.showModal();
+  });
+  $("tkEye").onclick=()=>hideToken(!ti.classList.contains("hide"));
+  $("tkNo").onclick=()=>tk.close();
+  ti.oninput=()=>$("tkErr").textContent="";
+  $("tkForm").onsubmit=e=>{
+    e.preventDefault();
+    if(!/^(github_pat_|ghp_)/.test(clean()))return $("tkErr").textContent="পুরো token দিন। এটা github_pat_ বা ghp_ দিয়ে শুরু হয়।";
+    tk.close("ok");
+  };
+  async function upload(file,book,btn){
     if(uploading.has(book))return;
     if(!/\.pdf$/i.test(file.name))return toast("শুধু PDF ফাইল দিন।");
     if(file.size>90*1024*1024)return toast("ফাইল ৯০ MB-র বড়, ছোট করে দিন।");
@@ -181,10 +234,8 @@ if(!firebaseConfig.apiKey){
     if(!slug)return toast("আগে বইয়ের নাম লিখুন।");
     let token=localStorage.ghToken;
     if(!token){
-      const t=prompt("GitHub token দিন (শুধু class7-pdf রিপোর):");
-      if(t===null)return;
-      token=t.replace(/\W/g,"");
-      if(!/^(github_pat_|ghp_)/.test(token))return toast("পুরো token দিন। এটা github_pat_ বা ghp_ দিয়ে শুরু হয়।",8000);
+      token=await askToken();
+      if(!token||uploading.has(book))return;
     }
     const job={btn,text:""};uploading.set(book,job);
     const show=t=>{job.text=t;job.btn.textContent=t;job.btn.disabled=true;};
@@ -268,7 +319,7 @@ if(!firebaseConfig.apiKey){
     $("save").disabled=true;$("save").textContent="সেভ হচ্ছে...";
     try{
       await setDoc(ref,data);
-      toast("সেভ হয়েছে ✅");
+      toast("সেভ হয়েছে");
     }catch(err){
       toast("সেভ হয়নি: "+err.message);
     }finally{
